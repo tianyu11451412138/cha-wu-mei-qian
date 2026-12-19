@@ -1,6 +1,6 @@
 /* 自动生成的 Service Worker —— 离线可玩
    预缓存核心壳子（HTML/CSS/JS/图标），图片等大资源按需缓存。 */
-const CACHE = 'v20261219-143343';
+const CACHE = 'v20261219-145155';
 const CORE = [
   "./assets/README.md",
   "./index.html",
