@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2b2622">
+  <title>寻找五毛钱 · 合集：我人生的那些事儿 第一卷</title>
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="寻找五毛钱">
+  <script>
+    /* 构建版本闸门：改动前端文件后把 BUILD 改一下，玩家打开时会自动刷新到最新，
+       不用再手动清浏览器缓存（file:// 双击打开时 Chrome 很容易缓存旧的 css/js）。 */
+    (function () {
+      var BUILD = '20261219-1345';
+      try {
+        if (localStorage.getItem('cywml_build') !== BUILD) {
+          localStorage.setItem('cywml_build', BUILD);
+          location.reload(true);
+        }
+      } catch (e) { /* file:// 下禁用 localStorage 时忽略 */ }
+    })();
+  </script>
+</head>
+<body>
+<div id="game">
+
+  <!-- ============ 开始菜单（标题画面） ============ -->
+  <div id="screen-title" class="screen active">
+    <div id="title-bg" class="title-bg" aria-hidden="true"></div>
+    <div class="title-content">
+      <div class="title-head">
+        <h1 class="game-title">寻找五毛钱</h1>
+        <p class="game-subtitle">合集：我人生的那些事儿 · 第一卷</p>
+        <p class="game-vol">第 一 卷</p>
+      </div>
+      <nav class="title-menu" aria-label="主菜单">
+        <button id="btn-new" class="menu-btn" type="button">开始新游戏</button>
+        <button id="btn-continue" class="menu-btn" type="button">回到存档<span class="menu-sub" id="continue-sub"></span></button>
+        <button id="btn-gallery" class="menu-btn" type="button">结局图鉴</button>
+        <button id="btn-settings" class="menu-btn" type="button">设置</button>
+        <button id="btn-exit" class="menu-btn" type="button">退出游戏</button>
+      </nav>
+      <p class="title-ver">v1.0.0 · 一枚五毛</p>
+    </div>
+  </div>
+
+  <!-- ============ 游戏画面 ============ -->
+  <div id="screen-game" class="screen">
+    <div id="scene-bg" class="scene-bg" aria-hidden="true"></div>
+    <div id="cast-layer" class="cast-layer" aria-hidden="true"></div>
+    <div id="fail-banner" class="fail-banner hidden">失败！</div>
+    <div id="ending-head" class="ending-head hidden">
+      <div id="ending-name" class="ending-name"></div>
+      <div id="ending-tier" class="ending-tier"></div>
+    </div>
+    <div class="dialogue-wrap">
+      <div id="choices" class="choices"></div>
+      <div id="dialogue-box" class="dialogue-box">
+        <div id="speaker" class="speaker hidden"></div>
+        <div id="dialogue-text" class="dialogue-text"></div>
+        <div id="next-hint" class="next-hint hidden">▼</div>
+      </div>
+      <div id="ending-actions" class="ending-actions hidden">
+        <p id="ending-summary" class="ending-summary"></p>
+        <div class="ending-btns">
+          <button id="btn-ending-title" class="btn" type="button">返回标题</button>
+          <button id="btn-ending-again" class="btn btn-primary" type="button">再玩一次</button>
+        </div>
+      </div>
+      <div id="fail-actions" class="fail-actions hidden">
+        <button id="btn-fail-title" class="btn btn-primary fail-btn" type="button">回到标题</button>
+        <button id="btn-retry" class="btn fail-btn" type="button">再试一次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 结局图鉴 ============ -->
+  <div id="screen-gallery" class="screen">
+    <div class="top-bar">
+      <button id="btn-gallery-back" class="back-btn" type="button">← 返回</button>
+      <h2 class="top-bar-title">结局图鉴</h2>
+      <span class="top-bar-side" aria-hidden="true"></span>
+    </div>
+    <div id="gallery-body" class="page-body"></div>
+  </div>
+
+  <!-- ============ 设置 ============ -->
+  <div id="screen-settings" class="screen">
+    <div class="top-bar">
+      <button id="btn-settings-back" class="back-btn" type="button">← 返回</button>
+      <h2 class="top-bar-title">设置</h2>
+      <span class="top-bar-side" aria-hidden="true"></span>
+    </div>
+    <div class="page-body">
+      <section class="setting-section">
+        <h3 class="setting-title">文字速度</h3>
+        <div class="speed-group" id="speed-group" role="radiogroup" aria-label="文字速度">
+          <button class="seg-btn" type="button" data-speed="slow" role="radio">慢</button>
+          <button class="seg-btn" type="button" data-speed="normal" role="radio">中</button>
+          <button class="seg-btn" type="button" data-speed="fast" role="radio">快</button>
+          <button class="seg-btn" type="button" data-speed="instant" role="radio">瞬间</button>
+        </div>
+      </section>
+      <div class="setting-row">
+        <span class="setting-label">音效</span>
+        <button id="toggle-sound" class="switch" type="button" role="switch" aria-checked="true"><span class="knob">开</span></button>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">背景音乐</span>
+        <button id="toggle-bgm" class="switch" type="button" role="switch" aria-checked="true"><span class="knob">开</span></button>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">震动（震屏）</span>
+        <button id="toggle-shake" class="switch" type="button" role="switch" aria-checked="true"><span class="knob">开</span></button>
+      </div>
+      <button id="btn-clear-save" class="btn-danger" type="button">清除存档</button>
+    </div>
+  </div>
+
+  <!-- ============ 已退出页 ============ -->
+  <div id="screen-exit" class="screen">
+    <div class="exit-inner">
+      <p class="exit-title">游戏已退出</p>
+      <p class="exit-hint">点击任意处返回标题</p>
+    </div>
+  </div>
+
+  <!-- 成就提示层 / 确认弹窗 -->
+  <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <p id="modal-text" class="modal-text"></p>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn" type="button">取消</button>
+        <button id="modal-ok" class="btn btn-ok" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 脚本加载顺序严格按 docs/UI规格.md §一（file:// 下不能用 ES Module） -->
+<script src="src/data/assets.js"></script>
+<script src="src/data/story.js"></script>
+<script src="src/core/save.js"></script>
+<script src="src/core/settings.js"></script>
+<script src="src/core/audio.js"></script>
+<script src="src/core/bgm.js"></script>
+<script src="src/core/gallery.js"></script>
+<script src="src/core/state.js"></script>
+<script src="src/ui/render.js"></script>
+<script src="src/ui/screens.js"></script>
+<script src="src/main.js"></script>
+<script src="src/pwa-register.js"></script>
+</body>
+</html>

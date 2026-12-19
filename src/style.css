@@ -1,0 +1,955 @@
+/* =====================================================================
+ * 《寻找五毛钱》全部样式
+ * 视觉基调：手绘涂鸦 + 旧课本纸感（配色变量见 docs/UI规格.md §八）
+ * ===================================================================== */
+
+:root {
+  --bg-ink:      #2b2622;   /* 页面底色（深褐） */
+  --panel:       #f3ead8;   /* 对话框/卡片底（米黄纸感） */
+  --panel-edge:  #3a3128;   /* 描边 */
+  --ink:         #2b2622;   /* 正文 */
+  --accent:      #c0392b;   /* 强调红（失败大字、危险按钮） */
+  --accent-warm: #d98324;   /* 暖橙（高亮） */
+  --muted:       #8a7f70;   /* 次要文字 */
+  --ok:          #4a7c3f;   /* 成功/已解锁 */
+  --font: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: #14110e; /* 容器外的深色背景 */
+  font-family: var(--font);
+  color: var(--ink);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---------- 手机画幅容器 ---------- */
+#game {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg-ink);
+  box-shadow: 0 0 48px rgba(0, 0, 0, .65);
+  font-family: var(--font);
+  user-select: none;
+  -webkit-user-select: none;
+  /* 画幅实际宽度（供立绘按「槽宽上限」换算，见立绘层） */
+  --frame-w: min(100vw, 480px);
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+.screen.active {
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- 通用按钮 ---------- */
+.btn {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  min-height: 48px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--panel-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .08s ease, background .15s ease;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent-warm); color: #fff; }
+.btn-ok { background: var(--accent); color: #fff; }
+
+/* =====================================================================
+ * 开始菜单（标题画面）
+ * ===================================================================== */
+#screen-title {
+  background: linear-gradient(180deg, #f4e9cf 0%, #e3cfa6 55%, #c9b181 100%);
+  overflow: hidden;
+}
+/* 标题背景：默认是米黄渐变底（插画缺失 / 加载失败时的优雅退化）；
+   bg_title_first 加载成功后，JS 把插画写进 background-image 并加 .has-image */
+.title-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: linear-gradient(180deg, #f4e9cf 0%, #e3cfa6 55%, #c9b181 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.title-bg.has-image {
+  filter: saturate(.88) contrast(1.06);      /* 统一插画色调 */
+}
+/* 无插画时：保留原来的浅色纸质渐变遮罩 */
+.title-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(43, 38, 34, .22) 0%, rgba(243, 234, 216, .30) 42%, rgba(43, 38, 34, .52) 100%);
+  pointer-events: none;
+}
+/* 有插画时：叠一层从上到下的暗化渐变遮罩，保证文字和按钮清晰（规格 §二） */
+.title-bg.has-image::after {
+  background: linear-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, .72));
+}
+/* 暗化遮罩上标题改白字 + 深色描边，保证对比度 */
+.title-bg.has-image + .title-content .game-title {
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--panel-edge), -2px -2px 0 var(--panel-edge), 2px -2px 0 var(--panel-edge), -2px 2px 0 var(--panel-edge), 0 4px 14px rgba(0, 0, 0, .55);
+}
+.title-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 100%;
+  padding: calc(env(safe-area-inset-top) + 40px) 26px calc(env(safe-area-inset-bottom) + 14px);
+  overflow-y: auto;
+}
+.title-head {
+  text-align: center;
+  margin-bottom: 26px;
+}
+.game-title {
+  font-size: 30px;                 /* 规格：标题 30px */
+  font-weight: 900;
+  letter-spacing: .22em;
+  padding-left: .22em;            /* 抵消字距造成的视觉偏移 */
+  margin: 0;
+  color: var(--ink);
+  text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 0 4px 12px rgba(0, 0, 0, .3);
+}
+.game-subtitle {
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .7), 1px 1px 0 rgba(58, 49, 40, .7), -1px -1px 0 rgba(58, 49, 40, .7);
+}
+.game-vol {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #fff;
+  letter-spacing: .35em;
+  padding-left: .35em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .7), 1px 1px 0 rgba(58, 49, 40, .7), -1px -1px 0 rgba(58, 49, 40, .7);
+}
+.title-menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.menu-btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: .12em;
+  background: #fff;
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--panel-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .08s ease, background .15s ease;
+}
+.menu-btn:active { transform: scale(.97); background: #fff7e6; }
+.menu-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  box-shadow: 0 4px 0 rgba(58, 49, 40, .35);
+}
+.menu-btn:disabled:active { transform: none; background: #fff; }
+.menu-sub {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.menu-btn:disabled .menu-sub { color: #9a9082; }
+.title-ver {
+  text-align: center;
+  font-size: 12px;
+  color: #fff;
+  letter-spacing: .1em;
+  margin: 6px 0 0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .65);
+}
+
+/* =====================================================================
+ * 游戏画面
+ * ===================================================================== */
+#screen-game {
+  background: var(--bg-ink);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* ---------- 背景层 ---------- */
+.scene-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #efe2c4 0%, #d3bd92 60%, #b89d70 100%);
+}
+.scene-bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  opacity: 0;
+  transition: opacity .3s ease;      /* 背景切换淡入 300ms */
+}
+.scene-bg img.ready { opacity: 1; }
+
+/* ---------- 立绘层 ---------- */
+.cast-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;         /* 立绘超出画幅的部分一律裁掉，绝不产生横向滚动条 */
+  pointer-events: none;
+}
+/*
+ * 定位约定（重要）：
+ *   left 表示「人物中心」的水平位置，.cast-item 用 translateX(-50%) 把自己
+ *   对齐到这个点上——不加这行的话 left 变成画布左边缘，人物会整体偏右。
+ *   立绘图已由素材层裁剪到人物主体包围盒（透明边去掉），img 可见内容就是人物本身，
+ *   所以这里不需要再做像素级补偿。
+ * 高度按同框人数自适应（render.js 给立绘层加 .cast-count-N）：
+ *   1 人 → 居中，52%   2 人 → 一左一右，48%   3 人 → 左中右，44%
+ * 三档之间互不重叠。 */
+.cast-item {
+  position: absolute;
+  bottom: 0;                       /* 底部对齐：脚底贴着画幅底边（VN 常规，脚被对话框遮住） */
+  left: 50%;
+  height: 52%;                     /* 默认高度，各人数档由 .cast-count-* 覆盖 */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translateX(-50%);
+  animation: castFloat 3s ease-in-out infinite;
+}
+/* 单人：只有中间一档 */
+.cast-layer.cast-count-1 .cast-item { height: 52%; }
+.cast-layer.cast-count-1 .cast-item.at-center { left: 50%; }
+/* 双人：一左一右（剧本里的 at-center 在此档自动落到左槽，绝不与右槽叠在一起）
+   槽位间距按「画幅百分比」给，人物宽度上限也按「画幅百分比」给 ——
+   两边同源，画幅怎么变都不会互相压住（早期版本人物宽度上限写死了 480px 的倍数，
+   画幅一窄两个人就压到一起了）。 */
+.cast-layer.cast-count-2 .cast-item { height: 48%; }
+.cast-layer.cast-count-2 .cast-item.at-left,
+.cast-layer.cast-count-2 .cast-item.at-center { left: 22%; }
+.cast-layer.cast-count-2 .cast-item.at-right { left: 78%; }
+/* 三人：左 / 中 / 右 */
+.cast-layer.cast-count-3 .cast-item { height: 44%; }
+.cast-layer.cast-count-3 .cast-item.at-left   { left: 16%; }
+.cast-layer.cast-count-3 .cast-item.at-center { left: 50%; }
+.cast-layer.cast-count-3 .cast-item.at-right  { left: 84%; }
+.cast-item img {
+  height: 100%;
+  width: auto;
+  display: block;
+  /* 槽宽上限：人物宽度不超过该档的「槽位宽」，超出时等比缩小并保持脚底贴地，
+     这样即使某个角色画得特别宽，两个立绘也不会互相压住 */
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .28));
+  pointer-events: none;
+}
+/* 各人数档位的槽宽上限（相对画幅宽度） */
+.cast-layer.cast-count-1 .cast-item img { max-width: calc(var(--frame-w) * .90); }
+.cast-layer.cast-count-2 .cast-item img { max-width: calc(var(--frame-w) * .42); }
+.cast-layer.cast-count-3 .cast-item img { max-width: calc(var(--frame-w) * .26); }
+@keyframes castFloat {
+  0%, 100% { transform: translate(-50%, 0); }
+  50%      { transform: translate(-50%, -4px); }
+}
+
+/* ---------- 失败大字 ---------- */
+.fail-banner {
+  position: absolute;
+  z-index: 4;
+  top: 22%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: .06em;
+  color: var(--accent);
+  text-shadow: 4px 4px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 6px 14px rgba(0, 0, 0, .35);
+  animation: failPop .45s cubic-bezier(.2, 1.7, .45, 1) both;
+}
+@keyframes failPop {
+  0%   { transform: scale(.15) rotate(-6deg); opacity: 0; }
+  65%  { transform: scale(1.14) rotate(1deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+/* ---------- 结局标题 ---------- */
+.ending-head {
+  position: absolute;
+  z-index: 4;
+  top: 12%;
+  left: 0;
+  right: 0;
+  padding: 0 18px;
+  text-align: center;
+  pointer-events: none;
+  animation: fadeInDown .45s ease both;
+}
+.ending-name {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--panel-edge), -2px -2px 0 var(--panel-edge), 2px -2px 0 var(--panel-edge), -2px 2px 0 var(--panel-edge), 0 4px 12px rgba(0, 0, 0, .5);
+}
+.ending-tier {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .12em;
+  background: var(--accent-warm);
+  border: 2px solid var(--panel-edge);
+  border-radius: 999px;
+}
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 对话区（选项 / 对话框 / 结算） ---------- */
+.dialogue-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 100%;          /* 内容再高也不顶出屏幕 */
+  padding: 0 12px calc(env(safe-area-inset-bottom) + 12px);
+}
+
+.dialogue-box {
+  position: relative;
+  flex: 0 0 auto;
+  background-color: var(--panel);
+  /* 轻微纸张噪点（CSS 渐变模拟，不引图片） */
+  background-image: radial-gradient(rgba(58, 49, 40, .05) 1px, transparent 1.2px);
+  background-size: 7px 7px;
+  border: 3px solid var(--panel-edge);
+  border-radius: 14px;
+  padding: 24px 16px 16px;
+  /* 固定最小高度：有无选项时对话框高度一致，选项出现/消失不引起布局跳动 */
+  min-height: 118px;
+  box-shadow: 0 4px 0 rgba(20, 15, 10, .45);
+  cursor: pointer;
+}
+.speaker {
+  position: absolute;
+  top: -16px;
+  left: 14px;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .06em;
+  background: var(--accent-warm);
+  border: 2px solid var(--panel-edge);
+  border-radius: 9px;
+  box-shadow: 0 2px 0 var(--panel-edge);
+}
+.dialogue-text {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 1.7em;
+}
+.dialogue-text.narration { font-style: italic; color: #61564a; }
+.dialogue-text.inner     { font-style: italic; color: #4d5c7c; }
+.dialogue-text.shout {
+  font-weight: 900;
+  font-size: 19px;
+  animation: shoutShake .16s linear infinite;
+}
+@keyframes shoutShake {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(-1px, .5px); }
+  75%      { transform: translate(1px, -.5px); }
+}
+.next-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 6px;
+  font-size: 13px;
+  color: var(--accent-warm);
+  animation: hintBlink 1s ease-in-out infinite;
+}
+@keyframes hintBlink {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50%      { opacity: .25; transform: translateY(3px); }
+}
+
+/* 注：旧的「.dialogue-box.compact」（选项出现时把对话框压缩成一行）已废弃并删除。
+   现在对话框常驻原位、高度恒定，选项显示在它上方。 */
+
+/* ---------- 选项列表（位于对话框上方） ---------- */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 选项较多时向上延伸，但不顶出屏幕；超出部分可滚动 */
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.choices:empty { display: none; }
+.choice-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--panel-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.choice-btn:active { transform: scale(.97); background: #fff7e6; }
+.choice-btn.slide-in { animation: slideIn .26s ease backwards; }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 结局结算 ---------- */
+.ending-actions {
+  background-color: var(--panel);
+  background-image: radial-gradient(rgba(58, 49, 40, .05) 1px, transparent 1.2px);
+  background-size: 7px 7px;
+  border: 3px solid var(--panel-edge);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 0 rgba(20, 15, 10, .45);
+  animation: slideIn .26s ease backwards;
+}
+.ending-summary {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.ending-summary:empty { display: none; }
+.ending-btns {
+  display: flex;
+  gap: 10px;
+}
+.ending-btns .btn { flex: 1; padding: 8px 6px; }
+
+/* ---------- 失败演出按钮（回到标题 主按钮 / 再试一次 次按钮） ---------- */
+.fail-actions {
+  display: flex;
+  gap: 10px;
+  padding-top: 4px;
+}
+.fail-btn {
+  flex: 1;
+  min-height: 56px;
+  padding: 8px 10px;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  border-radius: 14px;
+  animation: slideIn .26s ease backwards;
+}
+.fail-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.fail-btn.btn-primary:focus-visible {
+  outline-color: var(--panel-edge);
+}
+
+/* ---------- 屏幕震动（作用在 #game 上，400ms） ---------- */
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-7px, 4px); }
+  20% { transform: translate(6px, -5px); }
+  30% { transform: translate(-5px, -3px); }
+  40% { transform: translate(5px, 4px); }
+  50% { transform: translate(-4px, 2px); }
+  60% { transform: translate(4px, -2px); }
+  70% { transform: translate(-3px, 2px); }
+  80% { transform: translate(2px, -2px); }
+  90% { transform: translate(-1px, 1px); }
+}
+#game.shake { animation: shake .4s linear both; }
+
+/* =====================================================================
+ * 图鉴页 / 设置页（共用顶栏）
+ * ===================================================================== */
+#screen-gallery,
+#screen-settings {
+  background-color: var(--panel);
+  background-image: radial-gradient(rgba(58, 49, 40, .045) 1px, transparent 1.2px);
+  background-size: 8px 8px;
+}
+.top-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+}
+.back-btn {
+  min-width: 88px;
+  min-height: 48px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.back-btn:active { transform: scale(.97); background: rgba(58, 49, 40, .08); }
+.top-bar-title {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.top-bar-side { min-width: 88px; }
+
+.page-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px);
+}
+
+/* ---------- 结局图鉴 ---------- */
+.gallery-count {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 1.4em;                    /* 两段之间约等于两个全角空格的间距 */
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: .06em;
+  margin: 6px 0 14px;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* 2 列网格 */
+  gap: 12px;
+  align-items: stretch;              /* 卡片等高 */
+  grid-auto-rows: 1fr;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 132px;
+  padding: 12px;
+  background: #fff;
+  border: 3px solid var(--panel-edge);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(58, 49, 40, .28);
+}
+.card-name {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.card-tier {
+  align-self: flex-start;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  border-radius: 6px;
+  background: var(--accent-warm);
+}
+.card-ending .card-tier { background: var(--ok); }
+.card-fail .card-tier   { background: var(--accent); }
+.card-summary {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #6c6153;
+}
+.card.locked {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #ddd5c5;
+  border-style: dashed;
+  color: var(--muted);
+  box-shadow: none;
+}
+.card.locked .card-name {
+  font-size: 22px;
+  color: #9d9484;
+  letter-spacing: .1em;
+}
+.card.locked .card-tier {
+  align-self: center;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* ---------- 图鉴下半部分：成就列表 ---------- */
+.ach-section { margin-top: 20px; }
+.ach-title {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+.ach-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ach-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(58, 49, 40, .28);
+}
+.ach-item.unlocked { border-left: 8px solid var(--ok); }
+.ach-name {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.ach-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6c6153;
+}
+.ach-item.locked {
+  background: #ddd5c5;
+  border-style: dashed;
+  box-shadow: none;
+}
+.ach-item.locked .ach-name {
+  color: #9d9484;
+  letter-spacing: .1em;
+}
+.ach-item.locked .ach-desc { color: var(--muted); }
+
+/* ---------- 设置页 ---------- */
+.setting-section { margin-bottom: 4px; }
+.setting-title {
+  margin: 8px 0 10px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.speed-group {
+  display: flex;
+  gap: 8px;
+}
+.seg-btn {
+  flex: 1;
+  min-height: 48px;
+  padding: 6px 4px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .08s ease, background .15s ease;
+}
+.seg-btn:active { transform: scale(.97); }
+.seg-btn.active {
+  background: var(--accent-warm);
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  margin-top: 10px;
+  padding: 8px 0;
+  border-bottom: 2px dashed rgba(58, 49, 40, .18);
+}
+.setting-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+/* 自定义开关（不用原生 checkbox），点击区域 92×48 ≥ 44px */
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 92px;
+  height: 48px;
+  padding: 0;
+  background: #d9d0be;
+  border: 3px solid var(--panel-edge);
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .18s ease;
+}
+.switch .knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  background: #fff;
+  border: 2px solid var(--panel-edge);
+  border-radius: 50%;
+  transition: left .18s ease, color .18s ease;
+}
+.switch.on { background: var(--accent-warm); }
+.switch.on .knob { left: 47px; color: var(--ink); }
+
+.btn-danger {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: #fff;
+  background: var(--accent);
+  border: 3px solid var(--panel-edge);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--panel-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .08s ease;
+}
+.btn-danger:active { transform: scale(.97); }
+
+/* =====================================================================
+ * 已退出页
+ * ===================================================================== */
+#screen-exit {
+  background: #000;
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.exit-inner { text-align: center; padding: 20px; }
+.exit-title {
+  margin: 0 0 14px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  padding-left: .18em;
+}
+.exit-hint {
+  margin: 0;
+  font-size: 14px;
+  color: #9a9a9a;
+  letter-spacing: .08em;
+}
+
+/* =====================================================================
+ * 成就提示（toast）
+ * ===================================================================== */
+.toast-layer {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  pointer-events: none;
+}
+.toast {
+  max-width: 100%;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--panel);
+  background: var(--panel-edge);
+  border: 2px solid var(--accent-warm);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+  animation: toastIn .25s ease both;
+}
+.toast.out { animation: toastOut .28s ease forwards; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
+
+/* =====================================================================
+ * 二次确认弹窗
+ * ===================================================================== */
+.modal {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(18, 14, 10, .62);
+}
+.modal-card {
+  width: 100%;
+  max-width: 320px;
+  padding: 22px 18px 16px;
+  background: var(--panel);
+  border: 3px solid var(--panel-edge);
+  border-radius: 16px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .35);
+  animation: popIn .22s ease both;
+}
+@keyframes popIn {
+  from { transform: scale(.9); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.modal-text {
+  margin: 0 0 18px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+}
+.modal-actions {
+  display: flex;
+  gap: 10px;
+}
+.modal-actions .btn { flex: 1; }
+
+/* =====================================================================
+ * 小屏微调
+ * ===================================================================== */
+@media (max-height: 560px) {
+  .title-content { padding-top: calc(env(safe-area-inset-top) + 18px); }
+  .title-head { margin-bottom: 14px; }
+  .title-menu { gap: 8px; padding-bottom: 6px; }
+  .menu-btn { min-height: 48px; font-size: 16px; }
+}
+
+/* ---------- 宽屏微调 ---------- */
+/*
+ * 桌面端 #game 宽度被锁在 480px，但视口高远大于手机（1080p ≈ 1080px），
+ * 立绘若继续按「视口高的百分比」算会变得过高、把画面撑破。
+ * 因此宽屏改为按容器宽度给固定高度，立绘大小与手机端观感一致。 */
+@media (min-width: 700px) {
+  .cast-layer.cast-count-1 .cast-item { height: 340px; }
+  .cast-layer.cast-count-2 .cast-item { height: 320px; }
+  .cast-layer.cast-count-3 .cast-item { height: 300px; }
+}
